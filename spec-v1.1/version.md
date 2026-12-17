@@ -15,6 +15,11 @@ The following lists the substantive changes in each version of the specification
     cryptosuite has to match its key type. See the
     [parameters](#didwebvh-did-method-parameters) and [Key Types and
     Encodings](#key-types-and-encodings).
+  - Follows the [[ref: did:key]] specification for ML-DSA keys: the
+    [[ref: multikey]] is base64url encoded with the `u` [[ref: multibase]]
+    prefix, and a proof's `verificationMethod` uses the fragment `vm`
+    (`did:key:u...#vm`) rather than repeating the key. Ed25519 keys are
+    unchanged. See [Proof Verification Methods](#proof-verification-methods).
   - Notes that, as [[ref: Data Integrity]] has always permitted, a
     [[ref: log entry]] can have more than one proof, such as one Ed25519 and
     one post-quantum proof. See [The DID Log File](#the-did-log-file).

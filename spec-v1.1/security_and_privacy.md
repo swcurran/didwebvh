@@ -239,11 +239,12 @@ verification algorithm in this specification.
 **SCID & identity:** first entry's `parameters.scid` is the genesis self-hash; every entry's `state.id` parses as a `did:webvh` DID; every entry's `state.id` [[ref: SCID]] equals first entry's `parameters.scid` and [[ref: SCID]] in the DID; requested DID matches at least one entry's `state.id`; `portable: true` only in first entry; [[ref: SCID]] never changes.
 
 **Keys & proofs:** every proof has `type: DataIntegrityProof`, the `cryptosuite`
-and `proofPurpose` required by the active `method`, with the `cryptosuite` matching the signing key's type; `verificationMethod` key in
+and `proofPurpose` required by the active `method`, with the `cryptosuite` matching the signing key's type; `verificationMethod` is the
+key's `did:key` verification method (fragment `vm` for ML-DSA); `verificationMethod` key in
 active `updateKeys`; once any entry has a post-quantum proof, every later entry has one; under pre-rotation, `updateKeys` explicit in every entry
 and every key hashes to a value in previous `nextKeyHashes`.
 
-**Witnesses:** `threshold` is positive integer ≤ count of distinct `witnesses[].id`; all `witnesses[].id` distinct; threshold met by counting verified proofs from distinct witness identifiers, not total proof count; each accepted proof's `versionId` corresponds to an entry in the `did.jsonl` being verified; proofs verified with key from the `did:key` body; `did:key` DID URL in proofs references the same key material in body and fragment (multibase values byte-equal).
+**Witnesses:** `threshold` is positive integer ≤ count of distinct `witnesses[].id`; all `witnesses[].id` distinct; threshold met by counting verified proofs from distinct witness identifiers, not total proof count; each accepted proof's `versionId` corresponds to an entry in the `did.jsonl` being verified; proofs verified with key from the `did:key` body; the fragment of the `did:key` DID URL in proofs is the one defined for the key type (byte-equal to the body for Ed25519, `vm` for ML-DSA).
 
 **Failure modes:** unknown parameter values, malformed `witness`, hash algorithm mismatch, and cryptosuite mismatch all **MUST** fail resolution — never silently coerced.
 

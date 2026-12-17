@@ -106,7 +106,10 @@ addition to the v1.0 processing rules, it:
 4. Decodes base64url (`u` prefix) [[ref: multikeys]] for ML-DSA keys,
    including in [[ref: did:key]] DIDs used as witness `id`s and in proof
    `verificationMethod`s, as defined in [Key Types and
-   Encodings](#key-types-and-encodings).
+   Encodings](#key-types-and-encodings), and expects the `verificationMethod`
+   of an ML-DSA proof to use the `did:key` fragment `vm`
+   (`did:key:u...#vm`), as defined in [Proof Verification
+   Methods](#proof-verification-methods).
 5. Tracks whether any entry has had a post-quantum proof, and from then on
    rejects an entry without one, as defined in [Post-Quantum
    Proofs](#post-quantum-proofs).

@@ -290,7 +290,7 @@
                     "properties": {
                         "cryptosuite": { "const": "mldsa44-jcs-2024" },
                         "verificationMethod": {
-                            "pattern": "^did:key:ukC[A-Za-z0-9_-]{1750}#ukC[A-Za-z0-9_-]{1750}$"
+                            "pattern": "^did:key:ukC[A-Za-z0-9_-]{1750}#vm$"
                         }
                     }
                 },
@@ -298,7 +298,7 @@
                     "properties": {
                         "cryptosuite": { "const": "mldsa65-jcs-2024" },
                         "verificationMethod": {
-                            "pattern": "^did:key:ukS[A-Za-z0-9_-]{2604}#ukS[A-Za-z0-9_-]{2604}$"
+                            "pattern": "^did:key:ukS[A-Za-z0-9_-]{2604}#vm$"
                         }
                     }
                 }

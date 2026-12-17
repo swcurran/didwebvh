@@ -270,6 +270,8 @@ verification algorithm in this specification.
 
 8. **Post-quantum cryptosuite before the upgrade.** The active `method` is `did:webvh:1.0`, and an entry that does not set `method` to `did:webvh:1.1` has a proof using `mldsa44-jcs-2024`. The entry is rejected, because v1.0 permits only `eddsa-jcs-2022`.
 
+9. **`verificationMethod` not the `did:key` verification method.** Under `did:webvh:1.1`, a proof signed by an ML-DSA key has the `verificationMethod` `did:key:u...#u...`, or a proof signed by an Ed25519 key has `did:key:z6Mk...#vm`. The proof is rejected: the fragment has to be the one that the [[ref: did:key]] specification defines for the key type, which is `vm` for an ML-DSA key and the repeated [[ref: multikey]] for an Ed25519 key.
+
 :::
 
 ### DID Method Operations
@@ -972,7 +974,9 @@ Each entry in the [[ref: DID Log]] **MUST** include a [[ref: Data Integrity]] `p
    `method` [[ref: parameters]] property, and **MUST** be the one listed there
    for the type of the signing key.
 3. `proofPurpose` is `assertionMethod`,
-4. `verificationMethod` resolves to a [[ref: multikey]] that appears verbatim in the **active** `updateKeys`.
+4. `verificationMethod` is in the form defined in [Proof Verification
+   Methods](#proof-verification-methods), and the [[ref: multikey]] in the
+   body of its `did:key` DID appears verbatim in the **active** `updateKeys`.
 
 Resolvers **MUST** reject an entry whose proof fails *any* check. A structurally-valid signature over a *different* cryptosuite than allowed by the active `method` parameter **MUST NOT** be accepted.
 
@@ -1023,6 +1027,35 @@ post-quantum, not by name, so that it continues to apply as cryptosuites are
 added to later versions of this specification. See [Post Quantum
 Attacks](#post-quantum-attacks) for why it is needed.
 
+##### Proof Verification Methods
+
+Each [[ref: Data Integrity]] proof on a [[ref: log entry]], and each
+[[ref: witness]] proof, has a `verificationMethod` that identifies the
+signing key. The `verificationMethod` **MUST** be the identifier of the
+verification method of the key's [[ref: did:key]] DID, exactly as defined by
+the [[ref: did:key]] specification: the `did:key` DID whose method-specific
+identifier (the **body** of the DID) is the key's [[ref: multikey]], as
+defined in [Key Types and Encodings](#key-types-and-encodings), followed by
+`#` and the fragment that the [[ref: did:key]] specification defines for the
+key type:
+
+- **Ed25519:** the fragment is the [[ref: multikey]] itself, as in v1.0:
+  `did:key:z6Mk...#z6Mk...`, where the body and the fragment are
+  byte-for-byte equal.
+- **[[ref: ML-DSA]]:** the fragment is the fixed string `vm`:
+  `did:key:ukC...#vm` for ML-DSA-44 and `did:key:ukS...#vm` for ML-DSA-65.
+  The large public key is therefore not repeated in the fragment.
+
+Resolvers **MUST** reject a proof whose `verificationMethod` is in any other
+form, such as a bare [[ref: multikey]] or a `did:key` DID URL with a
+different fragment. Resolvers **MUST** obtain the public key by decoding the
+body of the `did:key` DID, and **MUST NOT** obtain it from any other source.
+
+Proofs on [[ref: log entries]] processed under v1.0, and the
+[[ref: witness]] proofs on those entries, have a `verificationMethod` as
+defined in [[spec:didwebvh-v1.0]]. As v1.0 permits only Ed25519 keys, that
+is the same form as above.
+
 ##### Key Types and Encodings
 
 Each key that signs a proof, whether on a [[ref: log entry]] or a
@@ -1050,17 +1083,19 @@ a witness `id`, and in a proof's `verificationMethod`.
   [[spec:di-quantum-resistant]] when the `mldsa87-jcs-2024` cryptosuite is
   defined there.
 
-As in v1.0, a proof's `verificationMethod` is a [[ref: did:key]] DID URL
-of the form `did:key:<multikey>#<multikey>`, as described in [Witness DIDs
-and Reputation](#witness-dids-and-reputation).
+The [[ref: multikey]] encodings above match those that the
+[[ref: did:key]] specification requires for these key types, so each key
+also has exactly one `did:key` DID. How a proof identifies its signing key
+is defined in [Proof Verification Methods](#proof-verification-methods).
 
 ::: note
 Post-quantum keys and signatures are large. An [[ref: ML-DSA]]-44 public key
 is about 1,750 characters as a [[ref: multikey]], and an ML-DSA-65 public key
-about 2,600. Because a [[ref: did:key]] DID URL includes the key twice, and
-ML-DSA signatures are 2,420 bytes (ML-DSA-44) and 3,309 bytes (ML-DSA-65),
-an ML-DSA proof adds roughly 7 to 10 KB to the [[ref: DID Log]] or the
-witness proofs file, compared with a few hundred bytes for an Ed25519 proof.
+about 2,600. The `verificationMethod` of an ML-DSA proof includes the key
+once, as its `did:key` fragment is `vm`, and ML-DSA signatures are 2,420
+bytes (ML-DSA-44) and 3,309 bytes (ML-DSA-65), so an ML-DSA proof adds
+roughly 5 to 7 KB to the [[ref: DID Log]] or the witness proofs file,
+compared with a few hundred bytes for an Ed25519 proof.
 A [[ref: DID Controller]] using ML-DSA keys, and especially several proofs or
 [[ref: witnesses]] per entry, should expect correspondingly larger files.
 :::
@@ -1219,7 +1254,7 @@ to identify who the witnesses are, a mechanism should be defined by the
 governance of the ecosystem, such as the entry of the DID in a trust registry.
 Such mechanisms are outside the scope of this specification.
 
-When a [[ref: did:key]] DID is used in any `did:webvh` context — as a witness `id`, as a `verificationMethod` controller, or as an `assertionMethod` reference in a [[ref: Data Integrity]] proof — the [[ref: did:key]] specification **MUST** be followed. Notably, the multibase value in the method-specific identifier (the **body** of the DID) **MUST** equal the multibase value in any fragment identifier (if present) that references the lone verification method within the DID. For `did:key:z6MkABC...#z6MkABC...`, body and fragment **MUST** be byte-for-byte equal. Verifiers **MUST** reject any reference where they differ, because the body authoritatively defines the public key while the fragment is the Verification Method id; permitting divergence would let an attacker claim a proof was made by `did:key:A` while actually signing with `did:key:B`.
+When a [[ref: did:key]] DID is used in any `did:webvh` context — as a witness `id`, as a `verificationMethod` controller, or as an `assertionMethod` reference in a [[ref: Data Integrity]] proof — the [[ref: did:key]] specification **MUST** be followed. Notably, a fragment identifier (if present) that references the lone verification method within the DID **MUST** be the one that the [[ref: did:key]] specification defines for the key type, as listed in [Proof Verification Methods](#proof-verification-methods). For an Ed25519 key it is the multibase value in the method-specific identifier (the **body** of the DID), and body and fragment **MUST** be byte-for-byte equal, as in `did:key:z6MkABC...#z6MkABC...`. For an [[ref: ML-DSA]] key it is `vm`, as in `did:key:ukC...#vm`. Verifiers **MUST** reject any other fragment, because the body authoritatively defines the public key while the fragment is the Verification Method id; permitting a fragment that names another key would let an attacker claim a proof was made by `did:key:A` while actually signing with `did:key:B`.
 
 ##### The `witness` Parameter
 
@@ -1300,7 +1335,7 @@ Where:
 
 Because a witness `id` is a `did:key` DID, the verification key is fully determined by decoding the `did:key` body — no DID resolution is required and no `verificationMethod` lookup is permitted. Resolvers verifying a witness proof **MUST**:
 
-1. Parse the proof's `verificationMethod` as `did:key:<multibase>#<multibase>` and recover the public key by decoding the body multibase per the [[ref: did:key]] specification.
+1. Parse the proof's `verificationMethod` in the form defined for the key type in [Proof Verification Methods](#proof-verification-methods) (`did:key:<multibase>#<multibase>` for an Ed25519 key, `did:key:<multibase>#vm` for an [[ref: ML-DSA]] key), and recover the public key by decoding the body multibase per the [[ref: did:key]] specification.
 2. Verify the signature using **only** that key. Resolvers **MUST NOT** dereference the witness DID for a key, **MUST NOT** consult any other key store, and **MUST NOT** accept a proof whose body multibase decodes to a key structurally invalid for the cryptosuites mandated by the active `method`.
 
 A valid proof from a [[ref: witness]] carries the implication that **ALL** prior
@@ -1365,7 +1400,7 @@ A `did:webvh` resolver **MUST** verify that all [[ref: DID Log entries]] that ha
 
 For each witness proof, the resolver **MUST** extract `verificationMethod` and confirm that:
 
-1. It is a valid, [[ref: did:key]] specification-compliant DID URL of the form `did:key:<multibase>#<multibase>` where body and fragment multibases are byte-equal (see [`did:key` body/fragment check](#witness-dids-and-reputation)).
+1. It is a valid, [[ref: did:key]] specification-compliant DID URL in the form defined for the key type in [Proof Verification Methods](#proof-verification-methods): `did:key:<multibase>#<multibase>` where body and fragment multibases are byte-equal for an Ed25519 key, or `did:key:<multibase>#vm` for an [[ref: ML-DSA]] key (see [`did:key` fragment check](#witness-dids-and-reputation)).
 2. No previously verified proof was found in the witnesses array for the same `versionId` and `id` (one count per witness per entry).
 
 A proof failing either requirement **MUST** be discarded from threshold counting.
